@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <!-- Recibe solo los avisos de Google Wallet (el resto se ignora). El usuario lo activa en
+             Ajustes de Android › Acceso a notificaciones. -->
+        <service
+            android:name="expo.modules.walletlistener.WalletNotificationService"
+            android:label="Gastos · pagos con Google Wallet"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="expo.modules.walletlistener.UndoReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

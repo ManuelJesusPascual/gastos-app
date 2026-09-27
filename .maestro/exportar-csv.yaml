@@ -1,0 +1,9 @@
+# Exportar a CSV abre el menú de compartir del sistema.
+appId: com.gastosapp.personal
+---
+- launchApp
+- tapOn: "Ajustes"
+- scrollUntilVisible:
+    element: "Exportar a CSV"
+- tapOn: "Exportar a CSV"
+- assertVisible: "Exportar movimientos"

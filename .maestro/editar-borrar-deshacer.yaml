@@ -1,0 +1,22 @@
+# Editar un movimiento, borrarlo y deshacer el borrado.
+appId: com.gastosapp.personal
+---
+- launchApp:
+    clearState: true
+- tapOn: "Añadir movimiento"
+- inputText: "12,50"
+- tapOn: "Concepto"
+- inputText: "Café"
+- tapOn: "Guardar gasto"
+- tapOn:
+    text: "Café.*"
+- tapOn: "Editar"
+- tapOn: "Importe en euros"
+- eraseText: 10
+- inputText: "15"
+- tapOn: "Guardar gasto"
+- assertVisible: "−15,00"
+- tapOn: "Eliminar"
+- assertVisible: "Movimiento eliminado"
+- tapOn: "Deshacer"
+- assertVisible: "Café"

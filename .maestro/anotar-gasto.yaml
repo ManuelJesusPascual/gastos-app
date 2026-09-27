@@ -1,0 +1,12 @@
+# Anotar un gasto desde Inicio en pocos toques.
+appId: com.gastosapp.personal
+---
+- launchApp:
+    clearState: true
+- tapOn: "Añadir movimiento"
+- inputText: "64,30"
+- tapOn: "Concepto"
+- inputText: "Supermercado"
+- tapOn: "Guardar gasto"
+- assertVisible: "Supermercado"
+- assertVisible: "−64,30"
