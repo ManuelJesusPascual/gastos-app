@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { settings } from '@/db/schema';
 import type { AppDb } from '@/db/types';
 
@@ -51,11 +50,6 @@ export function getSettings(db: AppDb): Settings {
     }
   }
   return out;
-}
-
-export function getSetting<K extends keyof Settings>(db: AppDb, key: K): Settings[K] {
-  const row = db.select().from(settings).where(eq(settings.key, key)).get();
-  return row ? decode(key, row.value) : DEFAULT_SETTINGS[key];
 }
 
 export function setSetting<K extends keyof Settings>(db: AppDb, key: K, value: Settings[K]): void {

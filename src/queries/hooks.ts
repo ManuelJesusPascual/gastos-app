@@ -8,7 +8,7 @@ import { donutSlices } from '@/domain/stats';
 import { now } from '@/lib/clock';
 import { listBudgetRows } from '@/repos/budgets';
 import { listCaptures, listRules, pendingCaptures } from '@/repos/captures';
-import { listCategories, mostUsedCategoryId } from '@/repos/categories';
+import { listCategories } from '@/repos/categories';
 import { getRecurrence } from '@/repos/recurrences';
 import { getSettings } from '@/repos/settings';
 import { getMainAccount } from '@/repos/accounts';
@@ -133,13 +133,6 @@ export function useCategoryBudgets(month: YearMonth) {
       const end = monthRange(month).end;
       return { rows, end, global: effectiveBudget(rows, null, end) };
     },
-  });
-}
-
-export function useMostUsedCategory(kind: Kind) {
-  return useQuery({
-    queryKey: [DATA, 'most-used', kind],
-    queryFn: () => mostUsedCategoryId(getDb(), kind),
   });
 }
 
