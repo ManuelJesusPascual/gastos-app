@@ -1,5 +1,8 @@
-import { requireOptionalNativeModule, type EventSubscription } from 'expo-modules-core';
+import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
+
+/** Lo único que la app usa de la suscripción a eventos nativos. */
+type EventSubscription = { remove(): void };
 
 // Puente con el servicio nativo de Android que lee los avisos de pago de Google Wallet.
 // Solo existe en Android con un development build: en web, iPhone o Expo Go `available` es false.
