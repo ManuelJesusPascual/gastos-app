@@ -78,7 +78,13 @@ export default function Ajustes() {
 
   const toggleWallet = async (on: boolean) => {
     await set('wallet_enabled', on);
-    if (on && !Wallet.isPermissionGranted()) {
+    if (!on) return;
+    // Android 13+: sin este permiso no se ve el aviso del pago guardado ni su «Deshacer».
+    const canNotify = await ensureNotificationPermission();
+    if (!canNotify && Wallet.isPermissionGranted()) {
+      Alert.alert('Sin avisos', 'Los pagos se leerán, pero no verás el aviso con «Deshacer». Activa las notificaciones de Gastos en los ajustes del móvil.');
+    }
+    if (!Wallet.isPermissionGranted()) {
       Alert.alert(
         'Permiso de notificaciones',
         'Para leer los pagos, Android pide activar «Acceso a notificaciones» para Gastos. La app solo lee los avisos de Google Wallet e ignora los demás.',
