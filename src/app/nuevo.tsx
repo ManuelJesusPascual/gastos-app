@@ -10,7 +10,7 @@ import { goBack } from '@/lib/nav';
 import { invalidateAll } from '@/queries/client';
 import { useCategories } from '@/queries/hooks';
 import { findRule, getCapture } from '@/repos/captures';
-import { createCategory, mostUsedCategoryId } from '@/repos/categories';
+import { CATEGORY_NAME_MAX, createCategory, mostUsedCategoryId } from '@/repos/categories';
 import { findWalletDuplicate, getTransaction } from '@/repos/transactions';
 import { saveTransaction } from '@/services/actions';
 import { Button } from '@/ui/Button';
@@ -242,6 +242,7 @@ export default function Nuevo() {
         title={gasto ? 'Nueva categoría de gasto' : 'Nueva categoría de ingreso'}
         value=""
         placeholder="Nombre"
+        maxLength={CATEGORY_NAME_MAX}
         onClose={() => setNewCategory(false)}
         onSave={async (name) => {
           const colors = Object.keys(CATEGORY_COLORS);

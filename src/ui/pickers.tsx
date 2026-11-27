@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { MONTHS_SHORT, ymOf, type YearMonth } from '@/domain/dates';
 import { centsToInput, parseAmount, type Cents } from '@/domain/money';
 import { Button, IconButton } from './Button';
@@ -125,22 +125,43 @@ function AmountSheetBody({ title, value, onSave, onClose, allowEmpty, hint }: Am
 }
 
 /** Editor de un texto corto (nombre de categoría…). */
-type TextSheetProps = { visible: boolean; title: string; value: string; placeholder?: string; onSave: (v: string) => void; onClose: () => void };
+type TextSheetProps = {
+  visible: boolean;
+  title: string;
+  value: string;
+  placeholder?: string;
+  maxLength?: number;
+  /** Si lanza un error, se muestra y el panel sigue abierto. */
+  onSave: (v: string) => void | Promise<void>;
+  onClose: () => void;
+};
 
 export function TextSheet(props: TextSheetProps) {
   return props.visible ? <TextSheetBody {...props} /> : null;
 }
 
-function TextSheetBody({ title, value, placeholder, onSave, onClose }: TextSheetProps) {
+function TextSheetBody({ title, value, placeholder, maxLength = 40, onSave, onClose }: TextSheetProps) {
   const t = useTheme();
   const [text, setText] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave(text.trim());
+      onClose();
+    } catch (e) {
+      setSaving(false);
+      Alert.alert('No se pudo guardar', e instanceof Error ? e.message : String(e));
+    }
+  };
   return (
     <ModalSheet
       visible
       title={title}
       onClose={onClose}
       top={300}
-      footer={<Button label="Guardar" disabled={!text.trim()} onPress={() => { onSave(text.trim()); onClose(); }} />}
+      footer={<Button label="Guardar" disabled={!text.trim()} loading={saving} onPress={save} />}
     >
       <View style={{ paddingHorizontal: 20, paddingTop: 12 }}>
         <TextInput
@@ -150,7 +171,7 @@ function TextSheetBody({ title, value, placeholder, onSave, onClose }: TextSheet
           onChangeText={setText}
           placeholder={placeholder}
           placeholderTextColor={t.muted}
-          maxLength={40}
+          maxLength={maxLength}
           style={{ height: 52, borderRadius: 16, backgroundColor: t.bg, paddingHorizontal: 16, fontFamily: 'BricolageGrotesque_500Medium', fontSize: 17, color: t.ink }}
         />
       </View>
