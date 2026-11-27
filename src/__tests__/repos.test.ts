@@ -14,7 +14,7 @@ import {
   pendingCaptures,
   processPendingCaptures,
 } from '@/repos/captures';
-import { createCategory, listCategories, mostUsedCategoryId } from '@/repos/categories';
+import { createCategory, listCategories, mostUsedCategoryId, updateCategory } from '@/repos/categories';
 import { generateDueRecurrences, setRepeat } from '@/repos/recurrences';
 import { getSettings, setSetting } from '@/repos/settings';
 import {
@@ -59,6 +59,37 @@ describe('migraciones', () => {
     expect(getMainAccount(db).name).toBe('Cuenta principal');
     expect(listCategories(db, 'expense').map((c) => c.name)).toEqual(['Comida', 'Vivienda', 'Transporte', 'Ocio', 'Salud', 'Regalos', 'Tecnología']);
     expect(listCategories(db, 'income')).toHaveLength(6);
+  });
+});
+
+describe('categorías', () => {
+  it('rechaza nombres vacíos, largos o repetidos dentro del tipo', () => {
+    const { db, cat } = setup();
+    const icon = { icon: 'dots', color: 'green' };
+    expect(() => createCategory(db, { name: '  ', kind: 'expense', ...icon })).toThrow('Escribe un nombre');
+    expect(() => createCategory(db, { name: 'x'.repeat(31), kind: 'expense', ...icon })).toThrow('30 caracteres');
+    expect(() => createCategory(db, { name: ' comida ', kind: 'expense', ...icon })).toThrow('Ya existe la categoría «Comida»');
+    expect(() => createCategory(db, { name: 'TECNOLOGIA', kind: 'expense', ...icon })).toThrow('«Tecnología»');
+    expect(createCategory(db, { name: 'Comida', kind: 'income', ...icon })).toBeTruthy();
+    expect(() => updateCategory(db, cat('Ocio'), { name: 'Salud' })).toThrow('Ya existe');
+    updateCategory(db, cat('Ocio'), { name: ' Ocio ' });
+    expect(listCategories(db, 'expense').some((c) => c.name === 'Ocio')).toBe(true);
+  });
+
+  it('una archivada bloquea su nombre y se puede desarchivar', () => {
+    const { db, cat } = setup();
+    const id = cat('Ocio');
+    updateCategory(db, id, { archived: true });
+    expect(() => createCategory(db, { name: 'ocio', kind: 'expense', icon: 'dots', color: 'green' })).toThrow('archivada');
+    updateCategory(db, id, { archived: false });
+    expect(listCategories(db, 'expense').some((c) => c.id === id)).toBe(true);
+  });
+
+  it('no deja archivar la última categoría del tipo', () => {
+    const { db } = setup();
+    const income = listCategories(db, 'income');
+    income.slice(1).forEach((c) => updateCategory(db, c.id, { archived: true }));
+    expect(() => updateCategory(db, income[0].id, { archived: true })).toThrow('última categoría');
   });
 });
 
