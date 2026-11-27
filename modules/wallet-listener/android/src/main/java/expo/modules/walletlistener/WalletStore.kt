@@ -49,14 +49,20 @@ class WalletStore private constructor(private val db: SQLiteDatabase) : AutoClos
       arrayOf(amountCents.toString(), merchant, capturedAt.substring(0, 16)),
     ).use { it.moveToFirst() }
 
-  fun insertCapture(rawText: String, amountCents: Long?, merchant: String?, capturedAt: String): String {
+  fun insertCapture(
+    rawText: String,
+    amountCents: Long?,
+    merchant: String?,
+    capturedAt: String,
+    source: String = WalletNotificationService.SOURCE_WALLET,
+  ): String {
     val id = UUID.randomUUID().toString()
     db.insertOrThrow(
       "captures",
       null,
       ContentValues().apply {
         put("id", id)
-        put("source", "google_wallet")
+        put("source", source)
         put("raw_text", rawText)
         if (amountCents != null) put("amount_cents", amountCents) else putNull("amount_cents")
         if (merchant != null) put("merchant", merchant) else putNull("merchant")

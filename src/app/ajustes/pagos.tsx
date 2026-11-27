@@ -120,7 +120,12 @@ export default function Pagos() {
               const parsed = parseWalletNotification(title, rest.join('\n'));
               return (
                 <View key={c.id} style={{ paddingVertical: 10, gap: 4, borderBottomWidth: 1, borderBottomColor: t.line }}>
-                  <Text size={12} color={t.muted}>{longDateTime(c.capturedAt, today)} · {c.status === 'saved' ? 'guardado' : c.status === 'dismissed' ? 'descartado' : 'pendiente'}</Text>
+                  <Text size={12} color={t.muted}>
+                    {longDateTime(c.capturedAt, today)} ·{' '}
+                    {c.source === 'play_services'
+                      ? 'Google Play Services (solo diagnóstico, no se guarda)'
+                      : c.status === 'saved' ? 'guardado' : c.status === 'dismissed' ? 'descartado' : 'pendiente'}
+                  </Text>
                   <Text size={14} selectable>{c.rawText}</Text>
                   <Text size={12} weight="semibold" color={parsed ? t.primary : t.negative}>
                     {parsed ? `Leído: ${formatEuros(parsed.amountCents)} en ${parsed.merchant}` : 'No se ha podido leer el importe o el comercio'}

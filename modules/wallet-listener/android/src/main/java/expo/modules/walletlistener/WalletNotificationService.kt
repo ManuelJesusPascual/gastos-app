@@ -23,6 +23,10 @@ class WalletNotificationService : NotificationListenerService() {
   companion object {
     private const val TAG = "WalletListener"
     private val WALLET_PACKAGES = setOf("com.google.android.apps.walletnfcrel")
+    /** En algunos móviles el aviso de pago lo publica Google Play Services. Solo se registra en modo de prueba. */
+    private const val PLAY_SERVICES = "com.google.android.gms"
+    const val SOURCE_WALLET = "google_wallet"
+    const val SOURCE_PLAY_SERVICES = "play_services"
     const val CHANNEL_ID = "pagos-wallet"
     const val APP_SCHEME = "gastosapp"
 
@@ -52,19 +56,20 @@ class WalletNotificationService : NotificationListenerService() {
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification) {
-    if (sbn.packageName !in WALLET_PACKAGES) return
+    val fromWallet = sbn.packageName in WALLET_PACKAGES
+    if (!fromWallet && sbn.packageName != PLAY_SERVICES) return
     if (sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
     val extras = sbn.notification.extras
     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
     val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString() ?: ""
     try {
-      handle(applicationContext, title, text, sbn.postTime)
+      handle(applicationContext, title, text, sbn.postTime, fromWallet)
     } catch (e: Exception) {
-      Log.e(TAG, "No se pudo procesar el aviso de Wallet", e)
+      Log.e(TAG, "No se pudo procesar el aviso de ${sbn.packageName}", e)
     }
   }
 
-  private fun handle(context: Context, title: String, text: String, postTime: Long) {
+  private fun handle(context: Context, title: String, text: String, postTime: Long, fromWallet: Boolean) {
     val store = WalletStore.open(context) ?: return
     store.use { s ->
       if (s.setting("wallet_enabled", "0") != "1") return
@@ -72,6 +77,12 @@ class WalletNotificationService : NotificationListenerService() {
       val mode = s.setting("wallet_mode", "auto")
       val capturedAt = WalletStore.localIso(postTime)
       val raw = "$title\n$text"
+
+      // Play Services: solo diagnóstico. Nunca crea gastos, para no duplicar los avisos de Wallet.
+      if (!fromWallet) {
+        if (testMode && WalletParser.hasEuroAmount(raw)) s.insertCapture(raw, null, null, capturedAt, SOURCE_PLAY_SERVICES)
+        return
+      }
 
       val parsed = WalletParser.parse(title, text)
       if (parsed == null) {

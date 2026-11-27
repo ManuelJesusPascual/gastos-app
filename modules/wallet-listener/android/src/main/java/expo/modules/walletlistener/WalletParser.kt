@@ -32,6 +32,12 @@ object WalletParser {
     return ParsedPayment(cents, merchant)
   }
 
+  /** Si el texto contiene un importe con «€» o «EUR». */
+  fun hasEuroAmount(text: String): Boolean {
+    val s = plainSpaces(text)
+    return AMOUNT_RE.findAll(s).any { it.groups[1] != null || it.groups[2] != null }
+  }
+
   fun parseAmount(input: String): Long? {
     var s = input.trim().replace(Regex("\\s|€"), "")
     if (s.isEmpty()) return null
