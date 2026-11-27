@@ -222,6 +222,15 @@ describe('copia de seguridad', () => {
     });
   });
 
+  it('sustituye los datos aunque la base ya tenga movimientos', () => {
+    const { db, add } = setup();
+    add('expense', 'Comida', 6430, NOW);
+    const saved = exportAllTables(db);
+    add('expense', 'Comida', 100, NOW);
+    replaceAllTables(db, saved);
+    expect(stableStringify(exportAllTables(db))).toBe(stableStringify(saved));
+  });
+
   it('si algo falla al importar, no cambia nada', async () => {
     const { db, add } = setup();
     add('expense', 'Comida', 6430, NOW);

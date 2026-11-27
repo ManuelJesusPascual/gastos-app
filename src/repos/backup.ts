@@ -14,7 +14,8 @@ export function exportAllTables(db: AppDb): BackupData {
 /** Sustituye todos los datos en una sola transacción: o se importa completo o no cambia nada. */
 export function replaceAllTables(db: AppDb, data: BackupData): void {
   db.transaction((tx) => {
-    for (const t of BACKUP_TABLES) tx.run(sql.raw(`DELETE FROM ${t}`));
+    // Orden inverso: primero las tablas que apuntan a otras (transactions → accounts, categories).
+    for (const t of [...BACKUP_TABLES].reverse()) tx.run(sql.raw(`DELETE FROM ${t}`));
     for (const t of BACKUP_TABLES) {
       for (const row of data[t]) {
         const cols = Object.keys(row);
