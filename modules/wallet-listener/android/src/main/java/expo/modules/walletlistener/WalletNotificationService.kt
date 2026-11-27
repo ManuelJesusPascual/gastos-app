@@ -103,7 +103,7 @@ class WalletNotificationService : NotificationListenerService() {
   }
 
   private fun formatEuros(cents: Long): String {
-    val nf = NumberFormat.getNumberInstance(Locale("es", "ES")).apply {
+    val nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("es-ES")).apply {
       minimumFractionDigits = 2
       maximumFractionDigits = 2
       isGroupingUsed = true
