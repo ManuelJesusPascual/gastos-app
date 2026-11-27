@@ -55,27 +55,62 @@ export async function exportCsv(): Promise<void> {
 
 export type PickedBackup = { name: string; validation: BackupValidation };
 
+async function readBackup(file: File, name: string): Promise<PickedBackup> {
+  let text: string;
+  try {
+    text = await file.text();
+  } catch {
+    return { name, validation: { ok: false, reason: 'not-a-backup' } };
+  }
+  return { name, validation: await validateBackup(text, SCHEMA_VERSION, sha256) };
+}
+
 /** Abre el selector de archivos de Android y comprueba el .json antes de tocar nada. */
 export async function pickBackup(): Promise<PickedBackup | null> {
   const res = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/plain', '*/*'], copyToCacheDirectory: true, multiple: false });
   if (res.canceled || !res.assets?.[0]) return null;
   const asset = res.assets[0];
-  let text: string;
-  try {
-    text = await new File(asset.uri).text();
-  } catch {
-    return { name: asset.name, validation: { ok: false, reason: 'not-a-backup' } };
-  }
-  return { name: asset.name, validation: await validateBackup(text, SCHEMA_VERSION, sha256) };
+  return readBackup(new File(asset.uri), asset.name);
+}
+
+/** Carpeta privada donde se guarda lo que había antes de cada importación. */
+const safetyDir = () => new Directory(Paths.document, 'copias-automaticas');
+const SAFETY_PREFIX = 'antes-de-importar-';
+
+export type SafetyCopy = { name: string; createdAt: string; file: File };
+
+/** Copias automáticas previas a importar, de la más reciente a la más antigua. */
+export function listSafetyCopies(): SafetyCopy[] {
+  const dir = safetyDir();
+  if (!dir.exists) return [];
+  return dir
+    .list()
+    .filter((f): f is File => f instanceof File && f.name.startsWith(SAFETY_PREFIX) && f.name.endsWith('.json'))
+    .map((file) => {
+      // antes-de-importar-2026-09-27T18-42-00.json → 2026-09-27T18:42:00
+      const [day, time = '00-00-00'] = file.name.slice(SAFETY_PREFIX.length, -'.json'.length).split('T');
+      return { name: file.name, createdAt: `${day}T${time.replace(/-/g, ':')}`, file };
+    })
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Abre el menú de compartir para guardar la copia fuera del móvil (Drive, Descargas…). */
+export async function shareSafetyCopy(copy: SafetyCopy): Promise<void> {
+  await share(copy.file, 'application/json', 'Guardar copia automática');
+}
+
+/** Comprueba una copia automática igual que un archivo elegido a mano. */
+export function readSafetyCopy(copy: SafetyCopy): Promise<PickedBackup> {
+  return readBackup(copy.file, copy.name);
 }
 
 /**
  * Sustituye todos los datos por los de la copia. Antes guarda automáticamente una copia de lo
- * que hay ahora (en la carpeta privada de la app) para poder volver atrás.
+ * que hay ahora (en la carpeta privada de la app) para poder volver atrás desde Ajustes.
  */
 export async function restoreBackup(backup: BackupFile): Promise<{ safetyCopy: string }> {
   const current = await buildBackup();
-  const safety = writeFile(new Directory(Paths.document, 'copias-automaticas'), `antes-de-importar-${current.createdAt.replace(/:/g, '-')}.json`, JSON.stringify(current));
+  const safety = writeFile(safetyDir(), `${SAFETY_PREFIX}${current.createdAt.replace(/:/g, '-')}.json`, JSON.stringify(current));
   replaceAllTables(getDb(), backup.data);
   return { safetyCopy: safety.uri };
 }

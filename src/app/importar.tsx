@@ -112,7 +112,7 @@ export default function Importar() {
         <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 12, backgroundColor: t.expenseSoft, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 16 }}>
           <Icon name="warning" size={20} color={t.negative} strokeWidth={2} />
           <Text size={14} style={{ flex: 1, lineHeight: 20 }}>
-            Se sustituirán todos tus datos actuales. Antes se guarda una copia automática de lo que tienes ahora, por si quieres volver atrás.
+            Se sustituirán todos tus datos actuales. Antes se guarda una copia automática de lo que tienes ahora: puedes volver a ella en Ajustes › Copias automáticas.
           </Text>
         </View>
       </ScrollView>

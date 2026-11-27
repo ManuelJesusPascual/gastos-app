@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Platform } from 'react-native';
 import * as Wallet from '@modules/wallet-listener';
 import { getDb } from '@/db/client';
-import { fromLocalIso, monthRange, MONTHS_SHORT, ymOf } from '@/domain/dates';
+import { fromLocalIso, longDateTime, monthRange, MONTHS_SHORT, ymOf } from '@/domain/dates';
 import { formatEuros } from '@/domain/money';
 import { now } from '@/lib/clock';
 import { invalidateAll } from '@/queries/client';
@@ -11,8 +11,8 @@ import { useCategories, useCategoryBudgets, useSettings } from '@/queries/hooks'
 import { setInitialBalance } from '@/repos/accounts';
 import { setBudget } from '@/repos/budgets';
 import { setSetting, type Settings } from '@/repos/settings';
-import { createAndShareBackup, exportCsv } from '@/services/files';
-import { chooseBackupToImport } from '@/services/importFlow';
+import { createAndShareBackup, exportCsv, listSafetyCopies, shareSafetyCopy, type SafetyCopy } from '@/services/files';
+import { chooseBackupToImport, chooseSafetyCopyToImport } from '@/services/importFlow';
 import { authenticate, biometricsAvailable, setPrivacyScreen } from '@/services/lock';
 import { ensureNotificationPermission, rescheduleReminder } from '@/services/reminder';
 import { useApp } from '@/store/app';
@@ -24,7 +24,7 @@ import { Text } from '@/ui/Text';
 import { THEME_LABELS, type ThemeName } from '@/ui/theme';
 import { useDateTimePicker } from '@/ui/useDateTimePicker';
 
-type Sheet = 'initial' | 'budget' | 'theme' | null;
+type Sheet = 'initial' | 'budget' | 'theme' | 'safety' | null;
 
 function lastBackupLabel(iso: string | null) {
   if (!iso) return 'Nunca';
@@ -38,6 +38,7 @@ export default function Ajustes() {
   const { data: budgets } = useCategoryBudgets(ymOf(now()));
   const setTheme = useApp((st) => st.setTheme);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [safetyCopies, setSafetyCopies] = useState<SafetyCopy[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [walletPermission, setWalletPermission] = useState(Wallet.isPermissionGranted());
   const [walletConnected, setWalletConnected] = useState(Wallet.isServiceConnected());
@@ -131,6 +132,26 @@ export default function Ajustes() {
     setPrivacyScreen(on);
   };
 
+  const openSafetyCopies = () => {
+    const list = listSafetyCopies();
+    if (list.length === 0) {
+      Alert.alert('Copias automáticas', 'Aún no hay ninguna. Se guarda una cada vez que importas una copia de seguridad.');
+      return;
+    }
+    setSafetyCopies(list);
+    setSheet('safety');
+  };
+
+  const actOnSafetyCopy = (name: string) => {
+    const copy = safetyCopies.find((c) => c.name === name);
+    if (!copy) return;
+    Alert.alert(`Copia del ${longDateTime(copy.createdAt, now())}`, 'Guárdala fuera del móvil o vuelve a esos datos.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Compartir', onPress: () => run('safety', () => shareSafetyCopy(copy)) },
+      { text: 'Restaurar', onPress: () => run('safety', () => chooseSafetyCopyToImport(copy)) },
+    ]);
+  };
+
   const monthStart = monthRange(ymOf(now())).start;
   const walletAvailable = Wallet.available;
 
@@ -177,6 +198,7 @@ export default function Ajustes() {
           onPress={() => run('backup', createAndShareBackup)}
         />
         <SettingRow icon="download" label="Importar copia de seguridad" onPress={() => run('import', () => chooseBackupToImport())} />
+        <SettingRow icon="file" label="Copias automáticas" sublabel="Lo que había antes de cada importación" onPress={openSafetyCopies} />
         <SettingRow icon="sheet" label={busy === 'csv' ? 'Exportando…' : 'Exportar a CSV'} onPress={() => run('csv', exportCsv)} />
         <SettingRow icon="lock" label="Bloqueo con Face ID o huella" right={<Switch label="Bloqueo con Face ID o huella" value={s.lock_enabled} onChange={toggleLock} />} />
       </SettingsGroup>
@@ -214,6 +236,14 @@ export default function Ajustes() {
           setTheme(v);
           await set('theme', v);
         }}
+        onClose={() => setSheet(null)}
+      />
+      <ChoiceSheet<string>
+        visible={sheet === 'safety'}
+        title="Copias automáticas"
+        value={null}
+        options={safetyCopies.map((c) => ({ value: c.name, label: longDateTime(c.createdAt, now()), sublabel: 'Antes de importar' }))}
+        onChange={actOnSafetyCopy}
         onClose={() => setSheet(null)}
       />
       {picker.element}
