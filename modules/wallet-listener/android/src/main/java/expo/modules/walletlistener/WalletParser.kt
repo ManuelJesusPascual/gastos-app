@@ -8,7 +8,8 @@ data class ParsedPayment(val amountCents: Long, val merchant: String)
 
 object WalletParser {
   private const val NUM = """(?<!\d)(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)"""
-  private val AMOUNT_RE = Regex("""€\s?$NUM|$NUM\s?(?:€|EUR)""", RegexOption.IGNORE_CASE)
+  private const val BARE = """(?<!\d)(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2})(?=\s+(?:con|with)\s)"""
+  private val AMOUNT_RE = Regex("""€\s?$NUM|$NUM\s?(?:€|EUR)|$BARE""", RegexOption.IGNORE_CASE)
   private val GENERIC_TITLES = Regex("^(google wallet|google pay|wallet|pago|pago realizado|payment|compra)$", RegexOption.IGNORE_CASE)
   private val AT_RE = Regex("(?:en|at)\\s+(.+?)(?:\\s+(?:con|with)\\s|[.\\n]|$)", RegexOption.IGNORE_CASE)
 
@@ -19,7 +20,7 @@ object WalletParser {
     val title = plainSpaces(rawTitle)
     val text = plainSpaces(rawText)
     val m = AMOUNT_RE.find("$title\n$text") ?: return null
-    val raw = (m.groups[1]?.value ?: m.groups[2]?.value ?: return null).replace(Regex("\\s"), ".")
+    val raw = (m.groups[1]?.value ?: m.groups[2]?.value ?: m.groups[3]?.value ?: return null).replace(Regex("\\s"), ".")
     val cents = parseAmount(raw) ?: return null
     if (cents <= 0) return null
 

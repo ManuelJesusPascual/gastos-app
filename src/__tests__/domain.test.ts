@@ -189,6 +189,11 @@ describe('lector de Google Wallet', () => {
     ['Fnac', '1234,50 € con Visa', 123450, 'Fnac'],
     ['Fnac', 'Visa •••• 1234 125,00 €', 12500, 'Fnac'],
     ['Fnac', '12,50\u00A0€ con Visa', 1250, 'Fnac'],
+    ['DELIVERY77XY QWERTZUI', '18,40€ con Tarjeta Comida ****', 1840, 'DELIVERY77XY QWERTZUI'],
+    ['Librería Central', '7,15€ con Visa ****', 715, 'Librería Central'],
+    ['Burger Plaza', '14,90 con Visa ****', 1490, 'Burger Plaza'],
+    ['Termina de configurar tu tarjeta ****', 'Ya casi has terminado, solo falta que verifiques tu tarjeta', 0, ''],
+    ['Visa', 'Tarjeta 1234 con PIN', 0, ''],
     ['Zara', 'EUR 3', 0, ''],
   ])('%s / %s', (title, text, cents, merchant) => {
     const r = parseWalletNotification(title, text);

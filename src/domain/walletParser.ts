@@ -12,7 +12,10 @@ export type ParsedPayment = { amountCents: Cents; merchant: string };
 // Número completo: con separador de miles (al menos un grupo) o sin él. Los límites (?<!\d) y (?!\d)
 // impiden quedarse con parte de un número ("€1500" no es 150) o pegarlo a los dígitos de la tarjeta.
 const NUM = String.raw`(?<!\d)(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)`;
-const AMOUNT_RE = new RegExp(String.raw`€\s?${NUM}|${NUM}\s?(?:€|EUR)`, 'i');
+// Sin símbolo solo si lleva dos decimales y va seguido de «con …» («14,90 con Visa»), para no
+// tomar por importe los dígitos de una tarjeta.
+const BARE = String.raw`(?<!\d)(\d{1,3}(?:[.,\s]\d{3})*[.,]\d{2})(?=\s+(?:con|with)\s)`;
+const AMOUNT_RE = new RegExp(String.raw`€\s?${NUM}|${NUM}\s?(?:€|EUR)|${BARE}`, 'i');
 
 const GENERIC_TITLES = /^(google wallet|google pay|wallet|pago|pago realizado|payment|compra)$/i;
 
@@ -20,7 +23,7 @@ export function parseWalletNotification(title: string, text: string): ParsedPaym
   const full = `${title}\n${text}`;
   const m = full.match(AMOUNT_RE);
   if (!m) return null;
-  const amountCents = parseAmount((m[1] ?? m[2]).replace(/\s/g, '.'));
+  const amountCents = parseAmount((m[1] ?? m[2] ?? m[3]).replace(/\s/g, '.'));
   if (amountCents === null || amountCents <= 0) return null;
 
   let merchant = title.trim();
