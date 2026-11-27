@@ -1,5 +1,6 @@
 import { digestStringAsync } from 'expo-crypto';
-import { SCHEMA_VERSION } from '@/db/migrations';
+import { sql } from 'drizzle-orm';
+import { MIGRATIONS, SCHEMA_VERSION } from '@/db/migrations';
 import { migrate, getSchemaVersion } from '@/db/migrate';
 import { createBackup, stableStringify, validateBackup } from '@/domain/backup';
 import { monthRange } from '@/domain/dates';
@@ -52,6 +53,18 @@ describe('migraciones', () => {
     const db = createTestDb({ seed: false });
     expect(getSchemaVersion(db)).toBe(SCHEMA_VERSION);
     expect(migrate(db)).toBe(SCHEMA_VERSION);
+  });
+
+  it('una migración que falla no deja cambios ni sube la versión', () => {
+    const db = createTestDb({ seed: false });
+    MIGRATIONS.push(['CREATE TABLE extra (id TEXT)', 'INSERT INTO tabla_que_no_existe VALUES (1)']);
+    try {
+      expect(() => migrate(db)).toThrow();
+      expect(getSchemaVersion(db)).toBe(SCHEMA_VERSION);
+      expect(db.all(sql`SELECT name FROM sqlite_master WHERE name = 'extra'`)).toHaveLength(0);
+    } finally {
+      MIGRATIONS.pop();
+    }
   });
 
   it('precarga la cuenta y las 13 categorías del diseño', () => {
