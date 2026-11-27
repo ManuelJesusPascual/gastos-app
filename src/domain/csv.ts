@@ -13,6 +13,14 @@ export type CsvRow = {
 
 const HEADER = ['Fecha', 'Tipo', 'Categoría', 'Concepto', 'Importe', 'Origen', 'Nota'];
 
+/**
+ * Texto que viene del usuario o de un aviso de Wallet: si empieza por = + - @, Excel lo ejecutaría
+ * como fórmula. Se antepone un apóstrofo para que se lea como texto.
+ */
+function text(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 function cell(v: string): string {
   return /[;"\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
 }
@@ -31,11 +39,11 @@ export function toCsv(rows: CsvRow[]): string {
       [
         `${d}/${m}/${y} ${time.slice(0, 5)}`,
         r.kind === 'expense' ? 'Gasto' : 'Ingreso',
-        r.category,
-        r.concept ?? '',
+        text(r.category),
+        text(r.concept ?? ''),
         amount,
         r.source === 'wallet' ? 'Google Wallet' : 'A mano',
-        r.note ?? '',
+        text(r.note ?? ''),
       ]
         .map(cell)
         .join(';'),

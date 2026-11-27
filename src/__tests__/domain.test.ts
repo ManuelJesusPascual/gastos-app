@@ -226,4 +226,11 @@ describe('CSV', () => {
     expect(lines[1]).toBe('27/09/2026 18:42;Gasto;Comida;"Súper; tienda";-1064,30;Google Wallet;');
     expect(lines[2]).toBe('25/09/2026 09:00;Ingreso;Salario;Nómina;2150,00;A mano;"dice ""hola"""');
   });
+
+  it('el texto que empieza por = + - @ no se ejecuta como fórmula; el importe sigue siendo número', () => {
+    const csv = toCsv([
+      { occurredAt: '2026-09-27T18:42:00', kind: 'expense', category: '@Ocio', concept: '=HYPERLINK("x")', amountCents: 500, source: 'wallet', note: '-nota' },
+    ]);
+    expect(csv.trim().split('\r\n')[1]).toBe(`27/09/2026 18:42;Gasto;'@Ocio;"'=HYPERLINK(""x"")";-5,00;Google Wallet;'-nota`);
+  });
 });
