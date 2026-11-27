@@ -7,14 +7,17 @@ import java.text.Normalizer
 data class ParsedPayment(val amountCents: Long, val merchant: String)
 
 object WalletParser {
-  private val AMOUNT_RE = Regex(
-    "(?:€\\s?(\\d{1,3}(?:[.\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?))|(?:(\\d{1,3}(?:[.\\s]\\d{3})*(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)\\s?(?:€|EUR))",
-    RegexOption.IGNORE_CASE,
-  )
+  private const val NUM = """(?<!\d)(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)"""
+  private val AMOUNT_RE = Regex("""€\s?$NUM|$NUM\s?(?:€|EUR)""", RegexOption.IGNORE_CASE)
   private val GENERIC_TITLES = Regex("^(google wallet|google pay|wallet|pago|pago realizado|payment|compra)$", RegexOption.IGNORE_CASE)
   private val AT_RE = Regex("(?:en|at)\\s+(.+?)(?:\\s+(?:con|with)\\s|[.\\n]|$)", RegexOption.IGNORE_CASE)
 
-  fun parse(title: String, text: String): ParsedPayment? {
+  // En Java `\s` no incluye los espacios duros que Android pone entre el importe y «€» (en JS sí).
+  private fun plainSpaces(s: String) = s.replace('\u00A0', ' ').replace('\u202F', ' ')
+
+  fun parse(rawTitle: String, rawText: String): ParsedPayment? {
+    val title = plainSpaces(rawTitle)
+    val text = plainSpaces(rawText)
     val m = AMOUNT_RE.find("$title\n$text") ?: return null
     val raw = (m.groups[1]?.value ?: m.groups[2]?.value ?: return null).replace(Regex("\\s"), ".")
     val cents = parseAmount(raw) ?: return null

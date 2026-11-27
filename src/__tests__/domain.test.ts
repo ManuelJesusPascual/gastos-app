@@ -183,6 +183,12 @@ describe('lector de Google Wallet', () => {
     ['MERCADONA 1234', 'Pagado 1.064,30 €', 106430, 'MERCADONA 1234'],
     ['Google Wallet', 'Has pagado 12,50 € en Café Central con Mastercard', 1250, 'Café Central'],
     ['Starbucks', '€4.20 with Visa ••1234', 420, 'Starbucks'],
+    ['Fnac', '€1500 with Visa', 150000, 'Fnac'],
+    ['Fnac', '€1234.50 with Visa', 123450, 'Fnac'],
+    ['Fnac', '€1,234.50 with Visa', 123450, 'Fnac'],
+    ['Fnac', '1234,50 € con Visa', 123450, 'Fnac'],
+    ['Fnac', 'Visa •••• 1234 125,00 €', 12500, 'Fnac'],
+    ['Fnac', '12,50\u00A0€ con Visa', 1250, 'Fnac'],
     ['Zara', 'EUR 3', 0, ''],
   ])('%s / %s', (title, text, cents, merchant) => {
     const r = parseWalletNotification(title, text);

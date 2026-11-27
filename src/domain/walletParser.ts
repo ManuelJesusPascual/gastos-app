@@ -9,7 +9,10 @@ import { parseAmount } from './money';
 
 export type ParsedPayment = { amountCents: Cents; merchant: string };
 
-const AMOUNT_RE = /(?:€\s?(\d{1,3}(?:[.\s]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?))|(?:(\d{1,3}(?:[.\s]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s?(?:€|EUR))/i;
+// Número completo: con separador de miles (al menos un grupo) o sin él. Los límites (?<!\d) y (?!\d)
+// impiden quedarse con parte de un número ("€1500" no es 150) o pegarlo a los dígitos de la tarjeta.
+const NUM = String.raw`(?<!\d)(\d{1,3}(?:[.,\s]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)`;
+const AMOUNT_RE = new RegExp(String.raw`€\s?${NUM}|${NUM}\s?(?:€|EUR)`, 'i');
 
 const GENERIC_TITLES = /^(google wallet|google pay|wallet|pago|pago realizado|payment|compra)$/i;
 
