@@ -275,6 +275,21 @@ describe('copia de seguridad', () => {
     expect(stableStringify(exportAllTables(db))).toBe(stableStringify(saved));
   });
 
+  it.each([
+    ['columna ajena', (r: Record<string, unknown>) => ({ ...r, hack: 1 }), 'Columna no válida'],
+    ['fecha ilegible', (r: Record<string, unknown>) => ({ ...r, occurred_at: 'ayer' }), 'Fecha no válida'],
+    ['importe con decimales', (r: Record<string, unknown>) => ({ ...r, amount_cents: 12.5 }), 'Importe no válido'],
+    ['valor que no es simple', (r: Record<string, unknown>) => ({ ...r, note: { x: 1 } }), 'Valor no válido'],
+  ])('rechaza una copia con %s sin tocar los datos', (_name, mutate, message) => {
+    const { db, add } = setup();
+    add('expense', 'Comida', 6430, NOW);
+    const before = stableStringify(exportAllTables(db));
+    const bad = exportAllTables(db);
+    bad.transactions = [mutate(bad.transactions[0])];
+    expect(() => replaceAllTables(db, bad)).toThrow(message);
+    expect(stableStringify(exportAllTables(db))).toBe(before);
+  });
+
   it('si algo falla al importar, no cambia nada', async () => {
     const { db, add } = setup();
     add('expense', 'Comida', 6430, NOW);
