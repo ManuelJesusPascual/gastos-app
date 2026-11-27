@@ -28,8 +28,9 @@ export async function initDb(): Promise<AppDb> {
 export function getDb(): AppDb {
   if (instance) return instance;
   const sqlite = openDatabaseSync(DB_NAME);
-  // WAL permite que el servicio de Wallet escriba mientras la app tiene la base abierta.
-  sqlite.execSync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
+  // WAL permite que el servicio de Wallet escriba mientras la app tiene la base abierta. busy_timeout va
+  // primero: si el servicio está escribiendo, las siguientes órdenes esperan en lugar de fallar al momento.
+  sqlite.execSync('PRAGMA busy_timeout = 3000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const db = drizzle(sqlite, { schema }) as unknown as AppDb;
   migrate(db);
   seedIfEmpty(db, nowIso());

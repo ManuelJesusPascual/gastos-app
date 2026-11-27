@@ -29,7 +29,8 @@ class WalletStore private constructor(private val db: SQLiteDatabase) : AutoClos
     fun open(context: Context): WalletStore? {
       val file = File(File(context.filesDir, "SQLite"), DB_NAME)
       if (!file.exists()) return null
-      val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
+      // Sin ENABLE_WRITE_AHEAD_LOGGING, Android puede cambiar el modo de diario de la base que usa la app.
+      val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
       db.rawQuery("PRAGMA busy_timeout = 3000", null).use { it.moveToFirst() }
       return WalletStore(db)
     }
