@@ -15,6 +15,8 @@ export type CaptureEvent = {
 
 type NativeModule = {
   isPermissionGranted(): boolean;
+  isServiceConnected(): boolean;
+  requestRebind(): void;
   openPermissionSettings(): void;
   addListener(event: 'onCapture', cb: (e: CaptureEvent) => void): EventSubscription;
 };
@@ -25,6 +27,16 @@ export const available = !!native;
 
 export function isPermissionGranted(): boolean {
   return native?.isPermissionGranted() ?? false;
+}
+
+/** Si Android tiene enlazado ahora mismo el servicio que lee los avisos. */
+export function isServiceConnected(): boolean {
+  return native?.isServiceConnected() ?? false;
+}
+
+/** Pide a Android que vuelva a enlazar el servicio (se pierde tras instalar una versión nueva encima). */
+export function requestRebind(): void {
+  if (isPermissionGranted()) native?.requestRebind();
 }
 
 /** Abre «Acceso a notificaciones» de Android para dar el permiso una sola vez. */

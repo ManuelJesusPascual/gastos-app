@@ -12,7 +12,7 @@ import { router, SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
-import { addCaptureListener } from '@modules/wallet-listener';
+import { addCaptureListener, requestRebind } from '@modules/wallet-listener';
 import { getDb, initDb } from '@/db/client';
 import { formatEuros } from '@/domain/money';
 import { queryClient, invalidateAll } from '@/queries/client';
@@ -84,8 +84,13 @@ function AppShell() {
   const [inBackground, setInBackground] = useState(false);
   const backgroundAt = useRef<number | null>(null);
 
-  // Recurrentes y capturas pendientes al abrir la app y al volver a ella.
+  // Recurrentes y capturas pendientes al abrir la app y al volver a ella. También se vuelve a
+  // enlazar el servicio de Wallet, que Android puede soltar tras instalar una versión nueva.
   useEffect(() => {
+    const reconnectWallet = () => {
+      if (getSettings(getDb()).wallet_enabled) requestRebind();
+    };
+    reconnectWallet();
     catchUp().catch(() => {});
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
@@ -93,6 +98,7 @@ function AppShell() {
         const since = backgroundAt.current;
         backgroundAt.current = null;
         if (since && Date.now() - since > RELOCK_AFTER_MS && getSettings(getDb()).lock_enabled) useApp.getState().setLocked(true);
+        reconnectWallet();
         catchUp().catch(() => {});
       } else if (state === 'background' || state === 'inactive') {
         setInBackground(true);

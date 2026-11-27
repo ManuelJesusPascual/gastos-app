@@ -40,10 +40,22 @@ export default function Ajustes() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [walletPermission, setWalletPermission] = useState(Wallet.isPermissionGranted());
+  const [walletConnected, setWalletConnected] = useState(Wallet.isServiceConnected());
   const picker = useDateTimePicker();
 
+  const checkWallet = useCallback(() => {
+    setWalletPermission(Wallet.isPermissionGranted());
+    setWalletConnected(Wallet.isServiceConnected());
+  }, []);
+
   // El permiso se da fuera de la app: se vuelve a comprobar al volver a esta pantalla.
-  useFocusEffect(useCallback(() => setWalletPermission(Wallet.isPermissionGranted()), []));
+  useFocusEffect(checkWallet);
+
+  /** Android enlaza el servicio en segundo plano: se comprueba otra vez al cabo de un momento. */
+  const reconnectWallet = () => {
+    Wallet.requestRebind();
+    setTimeout(checkWallet, 1500);
+  };
 
   if (!s) return <Screen>{null}</Screen>;
 
@@ -129,6 +141,15 @@ export default function Ajustes() {
         />
         {s.wallet_enabled && !walletPermission && walletAvailable && (
           <SettingRow icon="warning" label="Dar permiso de notificaciones" onPress={() => Wallet.openPermissionSettings()} />
+        )}
+        {s.wallet_enabled && walletPermission && walletAvailable && (
+          <SettingRow
+            icon={walletConnected ? 'check' : 'warning'}
+            label="Estado del lector"
+            value={walletConnected ? 'Conectado' : 'Desconectado'}
+            sublabel={walletConnected ? undefined : 'Toca para reconectar. Si se desconecta a menudo, quita Gastos de las apps en suspensión (Ajustes del móvil › Batería).'}
+            onPress={walletConnected ? undefined : reconnectWallet}
+          />
         )}
         <SettingRow icon="rules" label="Reglas de comercios" value={s.wallet_mode === 'auto' ? 'Guardar solo' : 'Pedir confirmación'} onPress={() => router.push('/ajustes/pagos')} />
       </SettingsGroup>

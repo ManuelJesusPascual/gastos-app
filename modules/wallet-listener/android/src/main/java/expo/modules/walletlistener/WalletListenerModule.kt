@@ -33,6 +33,10 @@ class WalletListenerModule : Module() {
       enabled.split(":").any { it.startsWith(context.packageName + "/") }
     }
 
+    Function("isServiceConnected") { WalletNotificationService.connected }
+
+    Function("requestRebind") { WalletNotificationService.requestRebind(context) }
+
     Function("openPermissionSettings") {
       val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       context.startActivity(intent)

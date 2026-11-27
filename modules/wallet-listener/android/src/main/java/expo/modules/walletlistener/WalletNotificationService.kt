@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -24,6 +25,30 @@ class WalletNotificationService : NotificationListenerService() {
     private val WALLET_PACKAGES = setOf("com.google.android.apps.walletnfcrel")
     const val CHANNEL_ID = "pagos-wallet"
     const val APP_SCHEME = "gastosapp"
+
+    /** Si Android tiene el servicio enlazado ahora mismo. Corre en el mismo proceso que la app. */
+    @Volatile
+    var connected = false
+      private set
+
+    /**
+     * Pide a Android que vuelva a enlazar el servicio. Tras instalar una versión nueva encima o si el
+     * sistema lo cierra, Android puede dejarlo sin enlazar aunque el permiso siga dado.
+     */
+    fun requestRebind(context: Context) {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        NotificationListenerService.requestRebind(ComponentName(context, WalletNotificationService::class.java))
+      }
+    }
+  }
+
+  override fun onListenerConnected() {
+    connected = true
+  }
+
+  override fun onListenerDisconnected() {
+    connected = false
+    requestRebind(applicationContext)
   }
 
   override fun onNotificationPosted(sbn: StatusBarNotification) {
