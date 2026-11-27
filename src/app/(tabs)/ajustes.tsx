@@ -6,6 +6,7 @@ import { getDb } from '@/db/client';
 import { fromLocalIso, longDateTime, monthRange, MONTHS_SHORT, ymOf } from '@/domain/dates';
 import { formatEuros } from '@/domain/money';
 import { now } from '@/lib/clock';
+import { logError } from '@/lib/log';
 import { invalidateAll } from '@/queries/client';
 import { useCategories, useCategoryBudgets, useSettings } from '@/queries/hooks';
 import { setInitialBalance } from '@/repos/accounts';
@@ -103,7 +104,7 @@ export default function Ajustes() {
       return;
     }
     await set('reminder_enabled', on);
-    rescheduleReminder().catch(() => {});
+    rescheduleReminder().catch(logError('rescheduleReminder'));
   };
 
   const pickReminderTime = () => {
@@ -115,7 +116,7 @@ export default function Ajustes() {
       value: base,
       onPick: async (d) => {
         await set('reminder_time', `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
-        rescheduleReminder().catch(() => {});
+        rescheduleReminder().catch(logError('rescheduleReminder'));
       },
     });
   };

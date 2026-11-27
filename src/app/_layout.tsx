@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { addCaptureListener, requestRebind } from '@modules/wallet-listener';
 import { getDb, initDb } from '@/db/client';
+import { logError } from '@/lib/log';
 import { formatEuros } from '@/domain/money';
 import { queryClient, invalidateAll } from '@/queries/client';
 import { getSettings } from '@/repos/settings';
@@ -91,7 +92,7 @@ function AppShell() {
       if (getSettings(getDb()).wallet_enabled) requestRebind();
     };
     reconnectWallet();
-    catchUp().catch(() => {});
+    catchUp().catch(logError('catchUp'));
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         setInBackground(false);
@@ -99,7 +100,7 @@ function AppShell() {
         backgroundAt.current = null;
         if (since && Date.now() - since > RELOCK_AFTER_MS && getSettings(getDb()).lock_enabled) useApp.getState().setLocked(true);
         reconnectWallet();
-        catchUp().catch(() => {});
+        catchUp().catch(logError('catchUp'));
       } else if (state === 'background' || state === 'inactive') {
         setInBackground(true);
         if (backgroundAt.current === null) backgroundAt.current = Date.now();

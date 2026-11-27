@@ -5,6 +5,7 @@ import type { Kind } from '@/db/schema';
 import { formatEuros } from '@/domain/money';
 import type { RecurrenceRule } from '@/domain/recurrence';
 import { nowIso } from '@/lib/clock';
+import { logError } from '@/lib/log';
 import { invalidateAll } from '@/queries/client';
 import { getMainAccount } from '@/repos/accounts';
 import { confirmCapture, dismissCapture, processPendingCaptures } from '@/repos/captures';
@@ -44,7 +45,7 @@ export async function saveTransaction(input: SaveInput): Promise<string> {
   }
   if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   await invalidateAll();
-  rescheduleReminder().catch(() => {});
+  rescheduleReminder().catch(logError('rescheduleReminder'));
   return id;
 }
 
@@ -59,10 +60,10 @@ export async function deleteWithUndo(id: string): Promise<void> {
     onAction: () => {
       restoreTransaction(getDb(), id);
       invalidateAll();
-      rescheduleReminder().catch(() => {});
+      rescheduleReminder().catch(logError('rescheduleReminder'));
     },
   });
-  rescheduleReminder().catch(() => {});
+  rescheduleReminder().catch(logError('rescheduleReminder'));
 }
 
 export async function changeRepeat(id: string, rule: RecurrenceRule | 'none'): Promise<void> {
@@ -102,5 +103,5 @@ export async function catchUp(): Promise<void> {
   } else if (created > 0) {
     useApp.getState().showToast({ message: created === 1 ? 'Se ha añadido 1 movimiento recurrente' : `Se han añadido ${created} movimientos recurrentes` });
   }
-  rescheduleReminder().catch(() => {});
+  rescheduleReminder().catch(logError('rescheduleReminder'));
 }

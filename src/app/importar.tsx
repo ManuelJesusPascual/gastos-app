@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { fromLocalIso, MONTHS_SHORT } from '@/domain/dates';
 import { goBack } from '@/lib/nav';
+import { logError } from '@/lib/log';
 import { invalidateAll } from '@/queries/client';
 import { getDb } from '@/db/client';
 import { getSettings } from '@/repos/settings';
@@ -69,7 +70,7 @@ export default function Importar() {
       await invalidateAll();
       router.dismissTo('/');
       useApp.getState().showToast({ message: `Copia importada: ${summary.movements.toLocaleString('es-ES')} movimientos` });
-      catchUp().catch(() => {});
+      catchUp().catch(logError('catchUp'));
     } catch (e) {
       setBusy(false);
       Alert.alert('No se pudo importar', `${e instanceof Error ? e.message : String(e)}\n\nNo se ha cambiado ningún dato.`);
