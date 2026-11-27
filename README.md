@@ -75,6 +75,10 @@ For daily use without a development server, the `preview` profile builds a stand
 npx eas-cli@latest build --profile preview --platform android
 ```
 
+## Demo data
+
+[`docs/demo/copia-demo.json`](docs/demo/copia-demo.json) is a backup with three months of invented movements, budgets, recurring payments and merchant rules. Import it from Settings › Import backup. Importing **replaces all your data**: the app first saves an automatic copy, which you can restore from Settings › Automatic copies.
+
 ## Usage examples
 
 **Log an expense**: tap +, type `64,30`, add the concept "Supermarket" and tap *Save expense*. Home shows `−64,30` straight away.

@@ -75,6 +75,10 @@ Para el uso diario sin servidor de desarrollo, el perfil `preview` genera un APK
 npx eas-cli@latest build --profile preview --platform android
 ```
 
+## Datos de demostración
+
+[`docs/demo/copia-demo.json`](docs/demo/copia-demo.json) es una copia con tres meses de movimientos inventados, presupuestos, recurrentes y reglas de comercios. Impórtala en Ajustes › Importar copia de seguridad. Importar **sustituye todos tus datos**: antes la app guarda una copia automática, que puedes restaurar en Ajustes › Copias automáticas.
+
 ## Ejemplos de uso
 
 **Anotar un gasto**: pulsa +, escribe `64,30`, añade el concepto «Supermercado» y pulsa *Guardar gasto*. Inicio muestra `−64,30` al momento.
