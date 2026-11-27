@@ -1,104 +1,159 @@
+**English** | [Español](README.es.md)
+
 # Gastos
 
-App personal para Android (Expo + React Native) para anotar gastos e ingresos y ver cuánto ahorras cada mes. Todo vive en el móvil: sin cuentas, sin servidor, sin analítica.
+[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Implementa el diseño técnico «App de gastos e ingresos» y la propuesta D del lienzo: Inicio, Nuevo movimiento, Movimientos, Detalle, Estadísticas, Ajustes e Importar copia.
+An offline Android app to track expenses and income and see how much you save each month. Everything lives on the phone: no accounts, no server, no analytics.
 
-## Qué hace
+I built it because I wanted to log every payment in a few seconds without handing my bank data to a third party. I use it every day. Payments made with Google Wallet are picked up automatically by a native Kotlin service that reads the payment notification.
 
-- **Anotar en segundos**: el botón + abre un panel con el teclado numérico ya activo, la categoría más usada preseleccionada y la fecha de hoy. Al guardar vibra y se cierra.
-- **Balance del mes** como dato principal, saldo total y barras de ingresos/gastos por semana, mes o año.
-- **Movimientos** agrupados por día, con filtro (Todos / Ingresos / Gastos) y búsqueda por concepto o categoría.
-- **Detalle** con origen (a mano o Google Wallet), repetición (semanal, mensual, anual), nota y gasto de la categoría frente a su presupuesto. Borrar muestra «Deshacer» durante 5 s.
-- **Estadísticas**: anillo por categoría, comparación con el mes anterior y barras de presupuesto (aviso al 80 %, naranja al 100 %).
-- **Presupuestos** global y por categoría; un cambio se aplica desde el mes actual y los anteriores conservan su límite.
-- **Movimientos recurrentes**: al abrir la app se generan los pendientes (p. ej. la nómina del día 25).
-- **Pagos con Google Wallet** (solo Android): un servicio nativo lee el aviso de Wallet tras cada pago, lo guarda como gasto si hay una regla segura para ese comercio (con aviso y «Deshacer») o abre el panel ya relleno. Las reglas se aprenden solas tras 2 confirmaciones. Incluye modo de prueba para ajustar el lector a tu tarjeta.
-- **Copias de seguridad** en .json (compartir a Drive, Descargas…), importación con validación, suma de comprobación y copia automática previa; **exportar a CSV** (separador `;` y coma decimal para Excel en español).
-- **Recordatorio diario** si ese día no has anotado nada, **bloqueo** con huella o Face ID y cuatro **temas** (Salvia, Arena, Pizarra, Lavanda).
+## Features
 
-## Puesta en marcha
+- **Log in seconds**: the + button opens a panel with the numeric keyboard already open, today's date and the most used category preselected.
+- **Monthly balance** as the headline figure, total balance, and income/expense bars by week, month or year.
+- **Movements** grouped by day, with filters (all / income / expenses) and search by concept, category or note.
+- **Budgets**, global and per category. A change applies from the current month onwards: past months keep their limit. Warning at 80 %, over budget at 100 %.
+- **Recurring movements** (weekly, monthly, yearly), generated when the app opens. A monthly payment on the 31st falls on the 30th in April and goes back to the 31st in May.
+- **Google Wallet payments** (Android only): saved automatically when the merchant has a safe rule, with an Undo action. Otherwise the app opens the form pre-filled. Rules are learnt after 2 confirmations with the same category.
+- **Backups** as `.json` with a checksum, validation before import and an automatic safety copy that can be shared or restored. **CSV export** for Excel (`;` separator and decimal comma).
+- **Daily reminder** if nothing was logged that day, **biometric lock** and four colour themes.
 
-Requisitos: Node 20+, y para Android una cuenta de Expo (EAS) o Android Studio.
+## Engineering decisions
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Money | Integer cents (`6430` = 64,30 €), always positive; the sign comes from `kind` | No floating-point rounding errors |
+| Dates | Local ISO text (`2026-09-27T18:42:00`) | A payment at 23:30 stays on the day it happened, whatever the time zone |
+| Deletion | Soft delete (`deleted_at`) | 5-second Undo without keeping a copy |
+| Balance | Computed on read, never stored | It cannot drift from the movements |
+| Schema | Versioned migrations in `PRAGMA user_version`; each migration and its version bump run in one transaction | A crash mid-migration leaves the database at the previous version |
+| Import | Rows are validated against the Drizzle schema, then every table is replaced in one transaction | Either the whole backup is imported or nothing changes |
+| Concurrency | SQLite in WAL mode, shared by the app (expo-sqlite) and the Kotlin service (Android `SQLiteDatabase`) with `busy_timeout` | The service can write while the app is open |
+| Layers | Screens → query hooks and services → repositories → SQLite; pure logic in `src/domain` | Screens never write SQL; repositories and domain are tested without a phone |
+| CSV | Text cells starting with `= + - @` are prefixed with `'` | A merchant name from a notification cannot run as an Excel formula |
+
+## Tech stack
+
+- **App**: Expo SDK 57, React Native 0.86, TypeScript (strict), Expo Router
+- **Data**: SQLite (expo-sqlite) with Drizzle ORM, TanStack Query for reads, Zustand for UI state
+- **Native**: Expo module in Kotlin with a `NotificationListenerService`
+- **Quality**: Jest (domain, in-memory SQLite with better-sqlite3, components), ESLint, Maestro end-to-end flows, GitHub Actions
+- **Build**: EAS Build
+
+## Getting started
+
+Requirements: Node.js 24 (the version used by CI and EAS), and an Expo account (EAS) or Android Studio.
 
 ```bash
 npm install
 ```
 
-La app usa un módulo nativo propio (`modules/wallet-listener`), así que **no funciona en Expo Go**: hace falta un *development build*.
+The app includes its own native module (`modules/wallet-listener`), so **it does not run in Expo Go**: it needs a development build.
 
-Compilar en la nube (recomendado, sin Android Studio) e instalar el APK en el móvil:
+Build in the cloud (no Android Studio needed) and install the APK on the phone:
 
 ```bash
 npx eas-cli@latest build --profile development --platform android
 ```
 
-Después, con el APK instalado:
+Then, with the APK installed:
 
 ```bash
 npx expo start --dev-client
 ```
 
-Con Android Studio instalado también se puede compilar en local:
+With Android Studio installed you can also build locally:
 
 ```bash
 npx expo run:android
 ```
 
-Para uso diario sin servidor de desarrollo, el perfil `preview` genera un APK independiente:
+For daily use without a development server, the `preview` profile builds a standalone APK:
 
 ```bash
 npx eas-cli@latest build --profile preview --platform android
 ```
 
-### Activar los pagos con Google Wallet
+## Usage examples
 
-1. Ajustes › Pagos automáticos › «Leer pagos de Google Wallet».
-2. Android abre «Acceso a notificaciones»: activa **Gastos**.
-3. Opcional: activa el **modo de prueba** en «Reglas de comercios» y paga algo; verás el texto exacto del aviso y lo que ha leído la app. Si tu tarjeta usa otro formato, ajusta `src/domain/walletParser.ts` **y** `WalletParser.kt` (tienen la misma lógica).
+**Log an expense**: tap +, type `64,30`, add the concept "Supermarket" and tap *Save expense*. Home shows `−64,30` straight away.
 
-La app se instala directamente (APK), sin pasar por la revisión pública de Google Play, que es estricta con este permiso.
+**Automatic Google Wallet payment**: after paying, Wallet posts a notification like this one:
 
-## Calidad
+```
+Burger Plaza
+14,90 con Visa ****
+```
+
+The service reads `14,90 €` at *Burger Plaza*. If that merchant already has a safe rule (2 confirmations with the same category), the expense is saved with an Undo notification. If not, the notification opens the form pre-filled.
+
+**CSV export** (Settings › Export to CSV):
+
+```
+Fecha;Tipo;Categoría;Concepto;Importe;Origen;Nota
+27/09/2026 18:42;Gasto;Comida;Supermercado;-64,30;Google Wallet;
+25/09/2026 09:00;Ingreso;Salario;Nómina;2150,00;A mano;
+```
+
+### Enabling Google Wallet payments
+
+1. Settings › Automatic payments › "Read Google Wallet payments".
+2. Android opens "Notification access": enable **Gastos**. Also allow notifications so you can see the Undo action.
+3. Settings shows whether the reader is connected. If it disconnects often (common on Samsung), remove Gastos from the sleeping apps list in the phone's battery settings.
+4. Optional: turn on **test mode** in "Merchant rules" and pay something. You will see the exact notification text and what the app read. If your card uses another format, change `src/domain/walletParser.ts` **and** `WalletParser.kt`: they share the same logic and the TypeScript version is covered by tests.
+
+The app is installed directly as an APK, outside Google Play, whose review is strict about this permission.
+
+## Testing
 
 ```bash
-npm test            # Jest: dominio, base SQLite en memoria y componentes
+npm test            # Jest: domain logic, in-memory SQLite repositories and components
 npm run typecheck
 npm run lint
 ```
 
-Los flujos completos están en `.maestro/` (requieren [Maestro](https://maestro.dev) y la app instalada):
+The tests cover money parsing and formatting, dates and periods, budgets, recurrences, the Wallet notification parser (with real notification texts), migrations, repositories, backup round trip and import validation, and CSV export. Screens are not unit tested; the main flows are in `.maestro/` (they need [Maestro](https://maestro.dev) and the app installed):
 
 ```bash
 maestro test .maestro
 ```
 
-### Vista previa en el navegador
+GitHub Actions runs the type check, lint and tests, and builds the Android app to compile the Kotlin module.
 
-`npm run web` abre la app en el navegador para revisar pantallas (el módulo de Wallet, el bloqueo y las notificaciones no existen en web). expo-sqlite 57 en web tiene un fallo que corta las respuestas síncronas de más de 255 bytes (`web/WorkerChannel.ts` escribe la longitud en un solo byte); para usar la vista previa hay que cambiar en `node_modules/expo-sqlite/web/WorkerChannel.ts` la línea `resultArray.set(new Uint32Array([length]), 0);` por `new Uint32Array(resultBuffer, 0, 1)[0] = length;`. No afecta a Android.
+## Privacy and security
 
-## Estructura
+- The app makes no network requests: no data leaves the phone unless you share a backup or a CSV.
+- The database and backups are **not encrypted**. Backups include the text of the Wallet notifications that were read. Store them somewhere private.
+- Android system backup is disabled (`allowBackup: false`).
+- The optional biometric lock hides the content in the recent apps screen.
+
+## Limitations
+
+- Android only. Expo Go and the web are not supported.
+- Reading Wallet notifications depends on their wording, which changes with the card and the language (Spanish and English are supported).
+- Android may stop the notification service. The app asks to reconnect it every time it opens, but a payment made while it was disconnected is not recorded.
+- One account ("Main account") and euros only.
+
+## Project structure
 
 ```
-src/app/                 rutas (Expo Router)
-  (tabs)/_layout.tsx     barra flotante con el botón +
-  (tabs)/index.tsx       Inicio
-  (tabs)/movimientos.tsx
-  (tabs)/estadisticas.tsx
-  (tabs)/ajustes.tsx
-  movimiento/[id].tsx    Detalle
-  nuevo.tsx              Nuevo / editar movimiento (panel)
-  importar.tsx           Confirmar importación de copia
-  ajustes/categorias.tsx Categorías y presupuestos
-  ajustes/pagos.tsx      Pagos automáticos y reglas de comercios
-src/db/                  esquema Drizzle, migraciones (PRAGMA user_version), cliente SQLite
-src/repos/               acceso a datos (movimientos, categorías, presupuestos, recurrentes, capturas…)
-src/domain/              lógica pura y probada: dinero, fechas, periodos, presupuestos, CSV, copias, lector de Wallet
-src/queries/             hooks de TanStack Query
-src/services/            acciones, archivos, recordatorio, bloqueo
-src/store/               Zustand (tema, mes elegido, avisos)
-src/ui/                  tokens de tema y componentes base
-modules/wallet-listener/ servicio nativo de Android (Kotlin) que lee los avisos de Google Wallet
+src/app/                 routes (Expo Router)
+  (tabs)/                Home, Movements, Statistics, Settings and the floating tab bar
+  movimiento/[id].tsx    movement detail
+  nuevo.tsx              new / edit movement (panel)
+  importar.tsx           backup import confirmation
+  ajustes/               categories and budgets, automatic payments and merchant rules
+src/db/                  Drizzle schema, migrations (PRAGMA user_version), SQLite client
+src/repos/               data access (movements, categories, budgets, recurrences, captures…)
+src/domain/              pure, tested logic: money, dates, periods, budgets, CSV, backups, Wallet parser
+src/queries/             TanStack Query hooks
+src/services/            actions, files, reminder, lock
+src/store/               Zustand (theme, selected month, toasts)
+src/ui/                  theme tokens and base components
+modules/wallet-listener/ Android service (Kotlin) that reads Google Wallet notifications
 ```
 
-Decisiones clave: importes en céntimos enteros; fechas como texto ISO local; ids UUID; borrado suave; el saldo total se calcula al leer; las pantallas nunca leen SQLite directamente.
+## License
+
+[MIT](LICENSE) © 2026 Manuel Jesús Pascual
